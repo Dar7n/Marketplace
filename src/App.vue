@@ -1,79 +1,21 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 const categories = ['Все', 'Электроника', 'Дом', 'Одежда', 'Спорт'];
 const selectedCategory = ref('Все');
 const search = ref('');
 const sortBy = ref('popular');
 const cart = ref([]);
-
-const products = [
-  {
-    id: 1,
-    title: 'Беспроводные наушники Nova',
-    category: 'Электроника',
-    price: 8990,
-    rating: 4.8,
-    orders: 1240,
-    badge: 'Хит',
-    image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80'
-  },
-  {
-    id: 2,
-    title: 'Умная лампа Aura',
-    category: 'Дом',
-    price: 3490,
-    rating: 4.6,
-    orders: 820,
-    badge: 'Скидка',
-    image: 'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=900&q=80'
-  },
-  {
-    id: 3,
-    title: 'Кроссовки Pulse Runner',
-    category: 'Спорт',
-    price: 11990,
-    rating: 4.7,
-    orders: 640,
-    badge: 'Новинка',
-    image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=80'
-  },
-  {
-    id: 4,
-    title: 'Рюкзак City Pack',
-    category: 'Одежда',
-    price: 5290,
-    rating: 4.5,
-    orders: 430,
-    badge: 'Топ',
-    image: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=900&q=80'
-  },
-  {
-    id: 5,
-    title: 'Кофеварка Barista Mini',
-    category: 'Дом',
-    price: 15990,
-    rating: 4.9,
-    orders: 510,
-    badge: 'Премиум',
-    image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80'
-  },
-  {
-    id: 6,
-    title: 'Смарт-часы Vector',
-    category: 'Электроника',
-    price: 12990,
-    rating: 4.7,
-    orders: 930,
-    badge: 'Выбор',
-    image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=900&q=80'
-  }
-];
+const products = ref([]);
+const isLoading = ref(true);
+const errorMessage = ref('');
 
 const filteredProducts = computed(() => {
   const normalizedSearch = search.value.trim().toLowerCase();
 
-  const result = products.filter((product) => {
+  const result = products.value.filter((product) => {
     const matchesCategory =
       selectedCategory.value === 'Все' || product.category === selectedCategory.value;
     const matchesSearch = product.title.toLowerCase().includes(normalizedSearch);
@@ -91,6 +33,26 @@ const filteredProducts = computed(() => {
 
 const total = computed(() => cart.value.reduce((sum, item) => sum + item.price, 0));
 
+async function loadProducts() {
+  isLoading.value = true;
+  errorMessage.value = '';
+
+  try {
+    const response = await fetch(`${API_URL}/products`);
+
+    if (!response.ok) {
+      throw new Error(`API returned ${response.status}`);
+    }
+
+    products.value = await response.json();
+  } catch (error) {
+    errorMessage.value = 'Не удалось загрузить товары из backend API.';
+    console.error(error);
+  } finally {
+    isLoading.value = false;
+  }
+}
+
 function addToCart(product) {
   cart.value.push(product);
 }
@@ -98,6 +60,8 @@ function addToCart(product) {
 function formatPrice(value) {
   return new Intl.NumberFormat('ru-RU').format(value);
 }
+
+onMounted(loadProducts);
 </script>
 
 <template>
@@ -115,7 +79,7 @@ function formatPrice(value) {
 
       <aside class="cart-pill" aria-label="Корзина">
         <span>{{ cart.length }} товаров</span>
-        <strong>{{ formatPrice(total) }} ₽</strong>
+        <strong>{{ formatPrice(total) }} ₸</strong>
       </aside>
     </header>
 
@@ -158,7 +122,10 @@ function formatPrice(value) {
         </label>
       </div>
 
-      <div class="products">
+      <p v-if="isLoading" class="empty">Загрузка товаров...</p>
+      <p v-else-if="errorMessage" class="empty">{{ errorMessage }}</p>
+
+      <div v-else class="products">
         <article v-for="product in filteredProducts" :key="product.id" class="product-card">
           <div class="product-image">
             <img :src="product.image" :alt="product.title" />
@@ -172,7 +139,7 @@ function formatPrice(value) {
               <span>{{ product.orders }} заказов</span>
             </div>
             <div class="buy-row">
-              <strong>{{ formatPrice(product.price) }} ₽</strong>
+              <strong>{{ formatPrice(product.price) }} ₸</strong>
               <button type="button" @click="addToCart(product)">В корзину</button>
             </div>
           </div>

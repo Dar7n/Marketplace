@@ -1,5 +1,10 @@
 node_modules/
 dist/
 *.log
+*.db
 .env
 .env.*
+__pycache__/
+*.py[cod]
+.venv/
+venv/
