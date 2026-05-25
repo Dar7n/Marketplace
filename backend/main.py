@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from . import models, schemas
 from .auth import create_access_token, get_current_user, hash_password, verify_password
-from .database import Base, engine, get_db
+from .database import get_db
 
 
 app = FastAPI(title="MarketHub API")
@@ -20,77 +20,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-DEFAULT_PRODUCTS = [
-    {
-        "title": "Беспроводные наушники Nova",
-        "category": "Электроника",
-        "price": 8990,
-        "rating": 4.8,
-        "orders": 1240,
-        "badge": "Хит",
-        "image": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80",
-    },
-    {
-        "title": "Умная лампа Aura",
-        "category": "Дом",
-        "price": 3490,
-        "rating": 4.6,
-        "orders": 820,
-        "badge": "Скидка",
-        "image": "https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=900&q=80",
-    },
-    {
-        "title": "Кроссовки Pulse Runner",
-        "category": "Спорт",
-        "price": 11990,
-        "rating": 4.7,
-        "orders": 640,
-        "badge": "Новинка",
-        "image": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=80",
-    },
-    {
-        "title": "Рюкзак City Pack",
-        "category": "Одежда",
-        "price": 5290,
-        "rating": 4.5,
-        "orders": 430,
-        "badge": "Топ",
-        "image": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=900&q=80",
-    },
-    {
-        "title": "Кофеварка Barista Mini",
-        "category": "Дом",
-        "price": 15990,
-        "rating": 4.9,
-        "orders": 510,
-        "badge": "Премиум",
-        "image": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80",
-    },
-    {
-        "title": "Смарт-часы Vector",
-        "category": "Электроника",
-        "price": 12990,
-        "rating": 4.7,
-        "orders": 930,
-        "badge": "Выбор",
-        "image": "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=900&q=80",
-    },
-]
-
-
-@app.on_event("startup")
-def on_startup():
-    Base.metadata.create_all(bind=engine)
-
-    db = next(get_db())
-    try:
-        if db.query(models.Product).count() == 0:
-            db.add_all(models.Product(**product) for product in DEFAULT_PRODUCTS)
-            db.commit()
-    finally:
-        db.close()
 
 
 @app.get("/health")

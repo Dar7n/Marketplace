@@ -29,8 +29,9 @@ COPY backend/requirements.txt /app/backend/requirements.txt
 RUN pip install --no-cache-dir --no-index --find-links=/wheels -r /app/backend/requirements.txt \
     && rm -rf /wheels
 
+COPY alembic.ini /app/alembic.ini
 COPY backend /app/backend
 
 EXPOSE 8000
 
-CMD ["python", "-m", "uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "alembic upgrade head && python -m backend.seed && python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000"]

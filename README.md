@@ -1,27 +1,42 @@
 # MarketHub
 
-Учебный marketplace на Vue 3 + Vite, FastAPI, PostgreSQL, SQLAlchemy и JWT авторизации.
+Учебный marketplace на Vue 3 + Vite, FastAPI, PostgreSQL, SQLAlchemy, Alembic и JWT авторизации.
 
 ## Docker
 
-Окружение использует:
+Окружение поднимает PostgreSQL 17, backend и frontend. При старте backend выполняет миграции Alembic, затем запускает сидер с тестовыми товарами.
 
-- PostgreSQL 17
-- Python 3.14 для backend
+```powershell
+docker compose up --build
+```
 
-Запустить PostgreSQL и backend:
+Запуск в фоне:
 
 ```powershell
 docker compose up -d --build
 ```
 
-Запустить только PostgreSQL:
+Остановить контейнеры:
 
 ```powershell
-docker compose up -d postgres
+docker compose down
 ```
 
-База создается из `docker-compose.yml`:
+Остановить контейнеры и удалить volume с базой:
+
+```powershell
+docker compose down -v
+```
+
+После запуска:
+
+```text
+Frontend: http://localhost:5173
+Backend:  http://localhost:8000
+API docs: http://localhost:8000/docs
+```
+
+PostgreSQL доступен с хоста:
 
 ```text
 postgresql+psycopg://postgres:postgres@localhost:5432/marketplace
@@ -33,11 +48,23 @@ postgresql+psycopg://postgres:postgres@localhost:5432/marketplace
 postgresql+psycopg://postgres:postgres@postgres:5432/marketplace
 ```
 
-API доступно на:
+## Миграции и сиды
 
-```text
-http://localhost:8000
+Применить миграции локально:
+
+```powershell
+$env:DATABASE_URL="postgresql+psycopg://postgres:postgres@localhost:5432/marketplace"
+alembic upgrade head
 ```
+
+Запустить сидер локально:
+
+```powershell
+$env:DATABASE_URL="postgresql+psycopg://postgres:postgres@localhost:5432/marketplace"
+python -m backend.seed
+```
+
+Сидер идемпотентный: повторный запуск добавляет только отсутствующие тестовые товары.
 
 ## Backend без Docker
 
@@ -54,25 +81,25 @@ pip install -r backend\requirements.txt
 ```powershell
 $env:DATABASE_URL="postgresql+psycopg://postgres:postgres@localhost:5432/marketplace"
 $env:JWT_SECRET_KEY="dev-secret-key"
+alembic upgrade head
+python -m backend.seed
 python -m uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-При старте FastAPI создает таблицы `users` и `products`. Если таблица товаров пустая, добавляются демо-товары.
-
-## Frontend
+## Frontend без Docker
 
 ```powershell
 npm install
 npm run dev
 ```
 
-Open:
+Открыть:
 
 ```text
 http://localhost:5173
 ```
 
-The frontend uses `VITE_API_URL` for the backend URL. If it is not set, it uses:
+Frontend использует `VITE_API_URL` для URL backend. Если переменная не задана, используется:
 
 ```text
 http://localhost:8000
@@ -107,15 +134,6 @@ curl.exe -X POST http://localhost:8000/register `
 curl.exe -X POST http://localhost:8000/login `
   -H "Content-Type: application/json" `
   -d "{\"username\":\"student\",\"password\":\"password123\"}"
-```
-
-Ответ содержит JWT токен:
-
-```json
-{
-  "access_token": "...",
-  "token_type": "bearer"
-}
 ```
 
 Protected endpoint:
