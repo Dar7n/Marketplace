@@ -2,7 +2,20 @@
 
 Учебный marketplace на Vue 3 + Vite, FastAPI, PostgreSQL, SQLAlchemy и JWT авторизации.
 
-## Запуск PostgreSQL
+## Docker
+
+Окружение использует:
+
+- PostgreSQL 17
+- Python 3.14 для backend
+
+Запустить PostgreSQL и backend:
+
+```powershell
+docker compose up -d --build
+```
+
+Запустить только PostgreSQL:
 
 ```powershell
 docker compose up -d postgres
@@ -11,12 +24,24 @@ docker compose up -d postgres
 База создается из `docker-compose.yml`:
 
 ```text
-postgresql+psycopg2://postgres:postgres@localhost:5432/marketplace
+postgresql+psycopg://postgres:postgres@localhost:5432/marketplace
 ```
 
-## Backend
+Внутри Docker backend подключается к базе так:
 
-Установить зависимости:
+```text
+postgresql+psycopg://postgres:postgres@postgres:5432/marketplace
+```
+
+API доступно на:
+
+```text
+http://localhost:8000
+```
+
+## Backend без Docker
+
+Установить Python 3.14 и зависимости:
 
 ```powershell
 python -m venv .venv
@@ -27,7 +52,7 @@ pip install -r backend\requirements.txt
 Запустить API из корня проекта:
 
 ```powershell
-$env:DATABASE_URL="postgresql+psycopg2://postgres:postgres@localhost:5432/marketplace"
+$env:DATABASE_URL="postgresql+psycopg://postgres:postgres@localhost:5432/marketplace"
 $env:JWT_SECRET_KEY="dev-secret-key"
 python -m uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
 ```

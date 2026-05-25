@@ -11,6 +11,15 @@ const cart = ref([]);
 const products = ref([]);
 const isLoading = ref(true);
 const errorMessage = ref('');
+const authToken = ref(localStorage.getItem('authToken') || '');
+const currentUser = ref(null);
+const authMode = ref('login');
+const authForm = ref({
+  username: '',
+  password: '',
+});
+const authMessage = ref('');
+const isAuthLoading = ref(false);
 
 const filteredProducts = computed(() => {
   const normalizedSearch = search.value.trim().toLowerCase();
@@ -32,6 +41,7 @@ const filteredProducts = computed(() => {
 });
 
 const total = computed(() => cart.value.reduce((sum, item) => sum + item.price, 0));
+const isLoggedIn = computed(() => Boolean(currentUser.value));
 
 async function loadProducts() {
   isLoading.value = true;
@@ -57,11 +67,87 @@ function addToCart(product) {
   cart.value.push(product);
 }
 
+async function loadCurrentUser() {
+  if (!authToken.value) return;
+
+  try {
+    const response = await fetch(`${API_URL}/auth/me`, {
+      headers: {
+        Authorization: `Bearer ${authToken.value}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error(`API returned ${response.status}`);
+    }
+
+    currentUser.value = await response.json();
+  } catch (error) {
+    authToken.value = '';
+    currentUser.value = null;
+    localStorage.removeItem('authToken');
+    console.error(error);
+  }
+}
+
+async function submitAuth() {
+  authMessage.value = '';
+  isAuthLoading.value = true;
+
+  try {
+    const payload = {
+      username: authForm.value.username.trim(),
+      password: authForm.value.password,
+    };
+
+    if (authMode.value === 'register') {
+      const registerResponse = await fetch(`${API_URL}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!registerResponse.ok) {
+        throw new Error(registerResponse.status === 400 ? 'Такой пользователь уже есть' : 'Ошибка регистрации');
+      }
+    }
+
+    const loginResponse = await fetch(`${API_URL}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    if (!loginResponse.ok) {
+      throw new Error('Неверный логин или пароль');
+    }
+
+    const token = await loginResponse.json();
+    authToken.value = token.access_token;
+    localStorage.setItem('authToken', token.access_token);
+    authForm.value.password = '';
+    await loadCurrentUser();
+  } catch (error) {
+    authMessage.value = error.message;
+  } finally {
+    isAuthLoading.value = false;
+  }
+}
+
+function logout() {
+  authToken.value = '';
+  currentUser.value = null;
+  localStorage.removeItem('authToken');
+}
+
 function formatPrice(value) {
   return new Intl.NumberFormat('ru-RU').format(value);
 }
 
-onMounted(loadProducts);
+onMounted(() => {
+  loadProducts();
+  loadCurrentUser();
+});
 </script>
 
 <template>
@@ -81,6 +167,58 @@ onMounted(loadProducts);
         <span>{{ cart.length }} товаров</span>
         <strong>{{ formatPrice(total) }} ₸</strong>
       </aside>
+
+      <section class="auth-panel" aria-label="Авторизация">
+        <div v-if="isLoggedIn" class="user-box">
+          <span>{{ currentUser.username }}</span>
+          <button type="button" @click="logout">Выйти</button>
+        </div>
+
+        <form v-else class="auth-form" @submit.prevent="submitAuth">
+          <div class="auth-tabs">
+            <button
+              type="button"
+              :class="{ active: authMode === 'login' }"
+              @click="authMode = 'login'"
+            >
+              Войти
+            </button>
+            <button
+              type="button"
+              :class="{ active: authMode === 'register' }"
+              @click="authMode = 'register'"
+            >
+              Регистрация
+            </button>
+          </div>
+          <label>
+            <span class="sr-only">Логин</span>
+            <input
+              v-model="authForm.username"
+              type="text"
+              minlength="3"
+              maxlength="80"
+              placeholder="Логин"
+              required
+            />
+          </label>
+          <label>
+            <span class="sr-only">Пароль</span>
+            <input
+              v-model="authForm.password"
+              type="password"
+              minlength="6"
+              maxlength="72"
+              placeholder="Пароль"
+              required
+            />
+          </label>
+          <button type="submit" :disabled="isAuthLoading">
+            {{ isAuthLoading ? 'Подождите...' : authMode === 'login' ? 'Войти' : 'Создать аккаунт' }}
+          </button>
+          <p v-if="authMessage" class="auth-error">{{ authMessage }}</p>
+        </form>
+      </section>
     </header>
 
     <section class="hero">

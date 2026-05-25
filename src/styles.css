@@ -43,7 +43,7 @@ img {
 
 .topbar {
   display: grid;
-  grid-template-columns: auto minmax(220px, 1fr) auto;
+  grid-template-columns: auto minmax(220px, 1fr) auto minmax(240px, 300px);
   gap: 16px;
   align-items: center;
   margin-bottom: 28px;
@@ -100,6 +100,88 @@ img {
 .cart-pill span {
   color: #66717d;
   font-size: 14px;
+}
+
+.auth-panel {
+  min-width: 0;
+}
+
+.auth-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.auth-tabs button,
+.auth-form > button,
+.user-box button {
+  min-height: 34px;
+  border: 1px solid #d9e1e8;
+  border-radius: 8px;
+  padding: 0 10px;
+  color: #3b4652;
+  background: #ffffff;
+  font-weight: 700;
+}
+
+.auth-tabs button.active,
+.auth-form > button {
+  border-color: #145b8c;
+  color: #ffffff;
+  background: #145b8c;
+}
+
+.auth-form > button:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+.auth-form input {
+  width: 100%;
+  height: 36px;
+  border: 1px solid #d9e1e8;
+  border-radius: 8px;
+  padding: 0 10px;
+  color: #17202a;
+  background: #ffffff;
+  outline: none;
+}
+
+.auth-form input:focus {
+  border-color: #145b8c;
+  box-shadow: 0 0 0 3px rgba(20, 91, 140, 0.14);
+}
+
+.auth-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #b23621;
+  font-size: 13px;
+}
+
+.user-box {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 46px;
+}
+
+.user-box span {
+  min-width: 0;
+  overflow: hidden;
+  color: #17202a;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .hero {
@@ -327,6 +409,10 @@ img {
     grid-template-columns: 1fr;
   }
 
+  .auth-form {
+    grid-template-columns: 1fr 1fr auto;
+  }
+
   .hero-panel {
     border-top: 1px solid rgba(255, 255, 255, 0.24);
     border-left: 0;
@@ -358,6 +444,18 @@ img {
 
   .cart-pill {
     width: 100%;
+  }
+
+  .auth-form {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-tabs {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .user-box {
+    justify-content: space-between;
   }
 
   .hero-copy,

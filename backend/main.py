@@ -1,4 +1,4 @@
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
@@ -8,6 +8,7 @@ from .database import Base, engine, get_db
 
 
 app = FastAPI(title="MarketHub API")
+auth_router = APIRouter(prefix="/auth", tags=["auth"])
 
 app.add_middleware(
     CORSMiddleware,
@@ -97,7 +98,11 @@ def health():
     return {"status": "ok"}
 
 
-@app.post("/register", response_model=schemas.UserRead, status_code=status.HTTP_201_CREATED)
+@auth_router.post(
+    "/register",
+    response_model=schemas.UserRead,
+    status_code=status.HTTP_201_CREATED,
+)
 def register(user: schemas.UserCreate, db: Session = Depends(get_db)):
     existing_user = (
         db.query(models.User).filter(models.User.username == user.username).first()
@@ -118,7 +123,7 @@ def register(user: schemas.UserCreate, db: Session = Depends(get_db)):
     return db_user
 
 
-@app.post("/login", response_model=schemas.Token)
+@auth_router.post("/login", response_model=schemas.Token)
 def login(user: schemas.UserLogin, db: Session = Depends(get_db)):
     db_user = db.query(models.User).filter(models.User.username == user.username).first()
     if not db_user or not verify_password(user.password, db_user.hashed_password):
@@ -131,9 +136,35 @@ def login(user: schemas.UserLogin, db: Session = Depends(get_db)):
     return {"access_token": create_access_token(db_user.username), "token_type": "bearer"}
 
 
-@app.get("/me", response_model=schemas.UserRead)
+@auth_router.get("/me", response_model=schemas.UserRead)
 def read_me(current_user: models.User = Depends(get_current_user)):
     return current_user
+
+
+app.include_router(auth_router)
+
+app.add_api_route(
+    "/register",
+    register,
+    methods=["POST"],
+    response_model=schemas.UserRead,
+    status_code=status.HTTP_201_CREATED,
+    include_in_schema=False,
+)
+app.add_api_route(
+    "/login",
+    login,
+    methods=["POST"],
+    response_model=schemas.Token,
+    include_in_schema=False,
+)
+app.add_api_route(
+    "/me",
+    read_me,
+    methods=["GET"],
+    response_model=schemas.UserRead,
+    include_in_schema=False,
+)
 
 
 @app.get("/products", response_model=list[schemas.ProductRead])
